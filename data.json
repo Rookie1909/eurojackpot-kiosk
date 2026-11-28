@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-28T22:04:16.193Z",
+  "updatedAt": "2026-11-28T22:17:06.317Z",
   "currency": "EUR",
   "weeks": [
     {
@@ -8,8 +8,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 1,
           "weeks": 8,
           "tips": [
@@ -18,13 +18,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 1,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 1,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -40,8 +56,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 2,
           "weeks": 8,
           "tips": [
@@ -50,13 +66,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 2,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 2,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -72,8 +104,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 3,
           "weeks": 8,
           "tips": [
@@ -82,13 +114,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 3,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 3,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -104,8 +152,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 4,
           "weeks": 8,
           "tips": [
@@ -114,13 +162,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 4,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 4,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -136,8 +200,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 5,
           "weeks": 8,
           "tips": [
@@ -146,13 +210,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 5,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 5,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -168,8 +248,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 6,
           "weeks": 8,
           "tips": [
@@ -178,13 +258,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 6,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 6,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -200,8 +296,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 7,
           "weeks": 8,
           "tips": [
@@ -210,13 +306,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 7,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 7,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
@@ -232,8 +344,8 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-12-04",
-          "name": "November 2026",
+          "ticketId": "navid-2026-12-04",
+          "name": "Navid",
           "week": 8,
           "weeks": 8,
           "tips": [
@@ -242,13 +354,29 @@
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "thomas-2026-12-04",
+          "name": "Thomas",
+          "week": 8,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
               "result": null
-            },
+            }
+          ]
+        },
+        {
+          "ticketId": "francesco-2026-12-04",
+          "name": "Francesco",
+          "week": 8,
+          "weeks": 8,
+          "tips": [
             {
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
