@@ -1,0 +1,299 @@
+{
+  "name": "Eurojackpot B – Freitagsziehung",
+  "nodes": [
+    {
+      "id": "b1",
+      "name": "Zeitplan Fr + Sa",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -80
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "30 21 * * 5"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "30 22 * * 5"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 6"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b2",
+      "name": "Manuell testen",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        120
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "b3",
+      "name": "data.json laden",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "DEIN-GITHUB-NAME"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "eurojackpot-kiosk"
+        },
+        "filePath": "data.json",
+        "operation": "get",
+        "asBinaryProperty": true,
+        "binaryPropertyName": "data",
+        "additionalParameters": {
+          "reference": "main"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "b4",
+      "name": "JSON lesen",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "operation": "fromJson",
+        "destinationKey": "data",
+        "options": {}
+      }
+    },
+    {
+      "id": "b5",
+      "name": "Offene Freitage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"Offene Freitage\": alle fälligen Wochen ohne Zahlen oder ohne Quoten.\n// So werden auch verpasste Läufe und nachträglich erfasste Scheine nachgeholt.\nconst data = $input.first().json.data;\nassertDataShape(data);\n\nconst today = new Intl.DateTimeFormat('en-CA', {\n  timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',\n}).format(new Date());\n\nconst open = data.weeks\n  .filter((w) => w.date <= today && (!w.draw || !w.draw.quotas))\n  .map((w) => w.date)\n  .sort()\n  .slice(-20);\n\n// Keine offenen Wochen -> keine Items -> der Workflow endet hier ohne Commit.\nreturn open.map((date) => ({ json: { date, today } }));\n"
+      }
+    },
+    {
+      "id": "b6",
+      "name": "Ziehung abrufen",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.eurojackpot.com/wlinfo/WL_InfoService",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "client",
+              "value": "jsn"
+            },
+            {
+              "name": "gruppe",
+              "value": "ZahlenUndQuoten"
+            },
+            {
+              "name": "spielart",
+              "value": "EJ"
+            },
+            {
+              "name": "adg",
+              "value": "ja"
+            },
+            {
+              "name": "lang",
+              "value": "de"
+            },
+            {
+              "name": "datum",
+              "value": "={{ $json.date }}"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "b7",
+      "name": "Auswerten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"Auswerten\": Antworten parsen, Ziehungen zuordnen, Treffer berechnen.\nconst data = $('JSON lesen').first().json.data;\nconst requested = $('Offene Freitage').all().map((i) => i.json);\nconst today = requested[0].today;\n\nfunction parseDraw(j) {\n  // Für noch nicht gezogene Tage liefert die Quelle HTTP 200 mit gefülltem \"error\".\n  if (!j || j.error || !j.head) return null;\n\n  const groups = j.zahlen?.hauptlotterie?.ziehungen ?? [];\n  const pick = (title, count, max) => {\n    const group = groups.find((g) => g.bezeichnung === title);\n    const n = (group?.zahlenSortiert ?? []).map(Number).sort((a, b) => a - b);\n    const valid = n.length === count && new Set(n).size === count\n      && n.every((x) => Number.isInteger(x) && x >= 1 && x <= max);\n    return valid ? n : null;\n  };\n  const main = pick('5 aus 50', 5, 50);\n  const euro = pick('2 aus 12', 2, 12);\n  if (!main || !euro) return null;\n\n  const classes = j.auswertung?.quoten?.hauptlotterie?.ziehungen?.[0]?.gewinnklassen ?? [];\n  const quotas = classes.map((k) => ({\n    class: k.klasse,\n    match: String(k.kurzbeschreibung).replace(/\\s/g, ''),\n    winners: k.anzahl,\n    amount: k.quote,\n  }));\n  // Quoten nur übernehmen, wenn sie vollständig veröffentlicht sind.\n  const complete = quotas.length === 12\n    && quotas.every((q) => typeof q.winners === 'number' && typeof q.amount === 'number')\n    && quotas.some((q) => q.winners > 0)\n    && quotas.every((q) => q.winners === 0 || q.amount > 0);\n\n  return { date: j.head.datum, main, euro, quotas: complete ? quotas : null };\n}\n\nconst fingerprint = (d) => (d ? JSON.stringify([d.main, d.euro, d.quotas]) : '');\nconst changed = [];\n\nfor (const item of $input.all()) {\n  const raw = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n  const result = parseDraw(raw);\n  // Zuordnung über das Datum der Antwort, nie über die Reihenfolge.\n  if (!result || !requested.some((r) => r.date === result.date)) continue;\n  const week = data.weeks.find((w) => w.date === result.date);\n  if (!week) continue;\n\n  const draw = {\n    main: result.main,\n    euro: result.euro,\n    source: 'eurojackpot.com (WestLotto)',\n    fetchedAt: new Date().toISOString(),\n    quotas: result.quotas ?? week.draw?.quotas ?? null,\n  };\n  if (fingerprint(draw) === fingerprint(week.draw)) continue;\n\n  week.draw = draw;\n  for (const ticket of week.tickets) {\n    for (const tip of ticket.tips) tip.result = evaluate(tip, draw);\n  }\n  changed.push(week);\n}\n\nif (!changed.length) {\n  // Fehlen Zahlen auch nach mehr als einem Tag, soll der Lauf sichtbar fehlschlagen.\n  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);\n  const overdue = requested.filter((r) => r.date < yesterday\n    && !data.weeks.find((w) => w.date === r.date)?.draw);\n  if (overdue.length) {\n    throw new Error(`Keine Ziehungsdaten für ${overdue.map((r) => r.date).join(', ')} – Quelle prüfen.`);\n  }\n  return [];\n}\n\ndata.updatedAt = new Date().toISOString();\nchanged.sort((a, b) => a.date.localeCompare(b.date));\nconst latest = changed[changed.length - 1];\n\nreturn [{\n  json: {\n    content: serialize(data),\n    message: `Ziehung ${latest.date}: ${latest.draw.main.join('-')} + ${latest.draw.euro.join('-')}`\n      + (latest.draw.quotas ? ' (mit Quoten)' : '')\n      + (changed.length > 1 ? ` und ${changed.length - 1} weitere` : ''),\n    updatedWeeks: changed.map((w) => w.date),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "b8",
+      "name": "data.json speichern",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1.1,
+      "position": [
+        1340,
+        0
+      ],
+      "parameters": {
+        "resource": "file",
+        "owner": {
+          "__rl": true,
+          "mode": "name",
+          "value": "DEIN-GITHUB-NAME"
+        },
+        "repository": {
+          "__rl": true,
+          "mode": "name",
+          "value": "eurojackpot-kiosk"
+        },
+        "filePath": "data.json",
+        "operation": "edit",
+        "binaryData": false,
+        "fileContent": "={{ $json.content }}",
+        "commitMessage": "={{ $json.message }}",
+        "additionalParameters": {
+          "branch": {
+            "branch": "main"
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Zeitplan Fr + Sa": {
+      "main": [
+        [
+          {
+            "node": "data.json laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manuell testen": {
+      "main": [
+        [
+          {
+            "node": "data.json laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "data.json laden": {
+      "main": [
+        [
+          {
+            "node": "JSON lesen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON lesen": {
+      "main": [
+        [
+          {
+            "node": "Offene Freitage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offene Freitage": {
+      "main": [
+        [
+          {
+            "node": "Ziehung abrufen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ziehung abrufen": {
+      "main": [
+        [
+          {
+            "node": "Auswerten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auswerten": {
+      "main": [
+        [
+          {
+            "node": "data.json speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Berlin"
+  }
+}

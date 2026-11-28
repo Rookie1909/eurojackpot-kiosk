@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eurojackpot-Kiosk data.json",
+  "type": "object",
+  "required": ["schemaVersion", "updatedAt", "currency", "weeks"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "updatedAt": { "type": ["string", "null"], "format": "date-time" },
+    "currency": { "const": "EUR" },
+    "weeks": {
+      "description": "Ein Eintrag je Freitag, aufsteigend sortiert.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/week" }
+    }
+  },
+  "$defs": {
+    "mainNumbers": {
+      "type": "array", "minItems": 5, "maxItems": 5, "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 1, "maximum": 50 }
+    },
+    "euroNumbers": {
+      "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 1, "maximum": 12 }
+    },
+    "week": {
+      "type": "object",
+      "required": ["date", "draw", "tickets"],
+      "additionalProperties": false,
+      "properties": {
+        "date": { "type": "string", "format": "date", "description": "Freitag (YYYY-MM-DD)" },
+        "draw": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/draw" }] },
+        "tickets": { "type": "array", "items": { "$ref": "#/$defs/ticket" } }
+      }
+    },
+    "draw": {
+      "type": "object",
+      "required": ["main", "euro", "source", "fetchedAt", "quotas"],
+      "additionalProperties": false,
+      "properties": {
+        "main": { "$ref": "#/$defs/mainNumbers" },
+        "euro": { "$ref": "#/$defs/euroNumbers" },
+        "source": { "type": "string" },
+        "fetchedAt": { "type": "string", "format": "date-time" },
+        "quotas": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "array", "minItems": 12, "maxItems": 12, "items": { "$ref": "#/$defs/quota" } }
+          ]
+        }
+      }
+    },
+    "quota": {
+      "type": "object",
+      "required": ["class", "match", "winners", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "class": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "match": { "type": "string", "pattern": "^[1-5]\\+[0-2]$" },
+        "winners": { "type": "integer", "minimum": 0 },
+        "amount": { "type": "number", "minimum": 0, "description": "Euro je Gewinner" }
+      }
+    },
+    "ticket": {
+      "type": "object",
+      "required": ["ticketId", "name", "week", "weeks", "tips"],
+      "additionalProperties": false,
+      "properties": {
+        "ticketId": { "type": "string", "description": "name-slug + Startdatum" },
+        "name": { "type": "string", "maxLength": 30 },
+        "week": { "type": "integer", "minimum": 1, "description": "x. Ziehung des Scheins" },
+        "weeks": { "type": "integer", "minimum": 1, "maximum": 52, "description": "Laufzeit" },
+        "tips": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/tip" } }
+      }
+    },
+    "tip": {
+      "type": "object",
+      "required": ["nr", "main", "euro", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "nr": { "type": "integer", "minimum": 1 },
+        "main": { "$ref": "#/$defs/mainNumbers" },
+        "euro": { "$ref": "#/$defs/euroNumbers" },
+        "result": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/result" }] }
+      }
+    },
+    "result": {
+      "type": "object",
+      "required": ["main", "euro", "label", "class", "amount"],
+      "additionalProperties": false,
+      "properties": {
+        "main": { "type": "array", "items": { "type": "integer" } },
+        "euro": { "type": "array", "items": { "type": "integer" } },
+        "label": { "type": "string", "examples": ["3+1"] },
+        "class": { "type": ["integer", "null"], "description": "Gewinnklasse 1–12, null = kein Gewinn" },
+        "amount": { "type": ["number", "null"], "description": "0 = kein Gewinn, null = Quote noch offen" }
+      }
+    }
+  }
+}
