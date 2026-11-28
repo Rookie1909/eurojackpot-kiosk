@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createFestive } from './festive.js';
 
 window.__kioskStarted = true;
 
@@ -64,6 +65,8 @@ for (const light of [keyLight, rimLight, ambient]) {
   light.layers.enableAll(); // Ebene 0 = Ziehung, Ebene 1 = Tippliste
   scene.add(light);
 }
+
+const festive = createFestive(scene, { motion: MOTION });
 
 // ---------------------------------------------------------------------------
 // Geteilte Geometrien, Texturen, Materialien
@@ -233,6 +236,8 @@ function computeLayout() {
     listTopY: toY(listTop),
     listH: Math.max(0, (listBottom - listTop) * unit),
   };
+  // Deko auf Höhe der Eurozahlen (untere Kugelreihe)
+  festive.layout({ width: WORLD_W, height: worldH, rowY: layout.stageY - ballD * 0.57, ballD });
 }
 
 // ---------------------------------------------------------------------------
@@ -688,6 +693,9 @@ function frame() {
       view.update(t, dt, Boolean(drag) && i === current);
     }
   }
+
+  festive.show(weeks.length > 0);
+  festive.update(t);
 
   renderer.setScissorTest(false);
   renderer.clear();

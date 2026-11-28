@@ -13,6 +13,7 @@ eurojackpot.com ► Workflow B ─┘
 | Datei | Zweck |
 |---|---|
 | `index.html`, `style.css`, `app.js`, `.nojekyll` | Webseite (kein Build nötig, Three.js 0.170.0 via CDN) |
+| `festive.js` | Weihnachtsdeko in 3D: Tannenbaum, A320, Schnee (Namen: `index.html`, Lichterkette: `style.css`) |
 | `data.json` | „Datenbank“, startet leer, wird nur von n8n beschrieben |
 | `data.example.json` | Demo mit echten Ziehungen und erfundenen Tipps (`?demo` an die URL hängen) |
 | `data.schema.json` | JSON-Schema (Draft 2020-12) |
