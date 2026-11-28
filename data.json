@@ -1,6 +1,263 @@
 {
   "schemaVersion": 1,
-  "updatedAt": null,
+  "updatedAt": "2026-11-28T21:59:47.602Z",
   "currency": "EUR",
-  "weeks": []
+  "weeks": [
+    {
+      "date": "2026-11-27",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 1,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 2,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 3,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 4,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2026-12-25",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 5,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 6,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-01-08",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 7,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-01-15",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-11-27",
+          "name": "November 2026",
+          "week": 8,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }
