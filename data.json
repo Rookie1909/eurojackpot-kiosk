@@ -1,145 +1,16 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-28T22:01:08.904Z",
+  "updatedAt": "2026-11-28T22:04:16.193Z",
   "currency": "EUR",
   "weeks": [
-    {
-      "date": "2026-11-27",
-      "draw": {
-        "main": [20, 21, 23, 25, 26],
-        "euro": [3, 9],
-        "source": "eurojackpot.com (WestLotto)",
-        "fetchedAt": "2026-11-28T22:01:08.903Z",
-        "quotas": [
-          {
-            "class": 1,
-            "match": "5+2",
-            "winners": 1,
-            "amount": 10000000
-          },
-          {
-            "class": 2,
-            "match": "5+1",
-            "winners": 6,
-            "amount": 280258.5
-          },
-          {
-            "class": 3,
-            "match": "5+0",
-            "winners": 11,
-            "amount": 86210.6
-          },
-          {
-            "class": 4,
-            "match": "4+2",
-            "winners": 42,
-            "amount": 3724.3
-          },
-          {
-            "class": 5,
-            "match": "4+1",
-            "winners": 689,
-            "amount": 283.7
-          },
-          {
-            "class": 6,
-            "match": "3+2",
-            "winners": 1587,
-            "amount": 135.5
-          },
-          {
-            "class": 7,
-            "match": "4+0",
-            "winners": 1347,
-            "amount": 116.1
-          },
-          {
-            "class": 8,
-            "match": "2+2",
-            "winners": 25017,
-            "amount": 20
-          },
-          {
-            "class": 9,
-            "match": "3+1",
-            "winners": 27763,
-            "amount": 20
-          },
-          {
-            "class": 10,
-            "match": "3+0",
-            "winners": 57843,
-            "amount": 18.2
-          },
-          {
-            "class": 11,
-            "match": "1+2",
-            "winners": 147584,
-            "amount": 9.1
-          },
-          {
-            "class": 12,
-            "match": "2+1",
-            "winners": 428483,
-            "amount": 9.1
-          }
-        ]
-      },
-      "tickets": [
-        {
-          "ticketId": "november-2026-2026-11-27",
-          "name": "November 2026",
-          "week": 1,
-          "weeks": 8,
-          "tips": [
-            {
-              "nr": 1,
-              "main": [6, 23, 29, 36, 44],
-              "euro": [3, 9],
-              "result": {
-                "main": [23],
-                "euro": [3, 9],
-                "label": "1+2",
-                "class": 11,
-                "amount": 9.1
-              }
-            },
-            {
-              "nr": 2,
-              "main": [4, 8, 10, 12, 14],
-              "euro": [1, 6],
-              "result": {
-                "main": [],
-                "euro": [],
-                "label": "0+0",
-                "class": null,
-                "amount": 0
-              }
-            },
-            {
-              "nr": 3,
-              "main": [8, 21, 29, 37, 43],
-              "euro": [3, 7],
-              "result": {
-                "main": [21],
-                "euro": [3],
-                "label": "1+1",
-                "class": null,
-                "amount": 0
-              }
-            }
-          ]
-        }
-      ]
-    },
     {
       "date": "2026-12-04",
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
-          "week": 2,
+          "week": 1,
           "weeks": 8,
           "tips": [
             {
@@ -169,9 +40,9 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
-          "week": 3,
+          "week": 2,
           "weeks": 8,
           "tips": [
             {
@@ -201,9 +72,9 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
-          "week": 4,
+          "week": 3,
           "weeks": 8,
           "tips": [
             {
@@ -233,9 +104,9 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
-          "week": 5,
+          "week": 4,
           "weeks": 8,
           "tips": [
             {
@@ -265,9 +136,9 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
-          "week": 6,
+          "week": 5,
           "weeks": 8,
           "tips": [
             {
@@ -297,9 +168,9 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
-          "week": 7,
+          "week": 6,
           "weeks": 8,
           "tips": [
             {
@@ -329,7 +200,39 @@
       "draw": null,
       "tickets": [
         {
-          "ticketId": "november-2026-2026-11-27",
+          "ticketId": "november-2026-2026-12-04",
+          "name": "November 2026",
+          "week": 7,
+          "weeks": 8,
+          "tips": [
+            {
+              "nr": 1,
+              "main": [6, 23, 29, 36, 44],
+              "euro": [3, 9],
+              "result": null
+            },
+            {
+              "nr": 2,
+              "main": [4, 8, 10, 12, 14],
+              "euro": [1, 6],
+              "result": null
+            },
+            {
+              "nr": 3,
+              "main": [8, 21, 29, 37, 43],
+              "euro": [3, 7],
+              "result": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "date": "2027-01-22",
+      "draw": null,
+      "tickets": [
+        {
+          "ticketId": "november-2026-2026-12-04",
           "name": "November 2026",
           "week": 8,
           "weeks": 8,
