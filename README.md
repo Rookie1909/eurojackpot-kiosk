@@ -84,7 +84,7 @@ Das Token gehört ausschließlich in die n8n-Credential, nie ins Repository.
 ## Schritt 3: Workflow A (Tipps erfassen)
 
 1. Neuer Workflow → Menü **⋯ → Import from File** → `n8n/workflow-a-tipps-erfassen.json`.
-2. In **data.json laden** und **data.json speichern**: Credential wählen, `DEIN-GITHUB-NAME` ersetzen.
+2. In **data.json laden**: in der URL `DEIN-GITHUB-NAME` ersetzen und unter *Credential for GitHub API* die GitHub-Credential wählen. In **data.json speichern** nur die Credential wählen (die Adresse übernimmt der Node aus dem Laden).
 3. In **Formular**: Authentication steht auf *Basic Auth*. Neue Credential anlegen (Benutzername frei, Passwort = eure PIN; lieber lang als vierstellig).
 4. Workflow aktivieren bzw. veröffentlichen.
 5. Formular: `https://<eure-n8n-adresse>/form/eurojackpot-tipps`
@@ -95,6 +95,7 @@ Das Token gehört ausschließlich in die n8n-Credential, nie ins Repository.
 | Tipps prüfen | Freitag, Zahlenbereich, Anzahl, doppelte Zahlen und Tipps; rollt die Termine aus |
 | Eingaben ok? | Bei Fehlern: Fehlerseite, nichts wird gespeichert |
 | data.json laden → JSON lesen → Tipps einfügen → data.json speichern | Zusammenführen und Commit; bereits gezogene Wochen werden sofort ausgewertet |
+| Nicht gespeichert | Hat sich data.json zwischen Laden und Speichern geändert, wird nichts überschrieben; die Seite bittet um erneutes Absenden |
 
 Zahlen beliebig trennen: `3 11 24 37 49` oder `3,11,24,37,49`.
 Korrigieren: mit gleichem Namen und Startdatum erneut absenden, das überschreibt den Schein.
@@ -111,7 +112,7 @@ Korrigieren: mit gleichem Namen und Startdatum erneut absenden, das überschreib
 ## Schritt 4: Workflow B (Freitagsziehung)
 
 1. Import von `n8n/workflow-b-freitagsziehung.json`.
-2. In beiden GitHub-Nodes Credential und Owner setzen.
+2. Wie bei Workflow A: in **data.json laden** `DEIN-GITHUB-NAME` in der URL ersetzen, in **data.json laden** und **data.json speichern** die GitHub-Credential wählen.
 3. **Manuell testen** ausführen (nachdem mindestens ein Schein mit vergangenem Freitag erfasst ist).
 4. Aktivieren bzw. veröffentlichen. Die Zeitzone `Europe/Berlin` ist im Workflow hinterlegt.
 
@@ -123,6 +124,7 @@ Korrigieren: mit gleichem Namen und Startdatum erneut absenden, das überschreib
 
 - Jeder Lauf holt **alle** fälligen Wochen ohne Zahlen oder Quoten (max. 20 neueste). Verpasste Läufe werden so nachgeholt.
 - Ohne Änderung entsteht kein Commit.
+- Ändert Workflow A data.json genau während eines Laufs, schlägt das Speichern fehl (sichtbar in *Executions*), statt die neuen Tipps zu überschreiben. Der nächste geplante Lauf holt die Zahlen nach; wer nicht warten will, startet **Manuell testen**.
 - Fehlen Zahlen länger als einen Tag, schlägt der Lauf absichtlich fehl und ist in *Executions* sichtbar (optional Error-Workflow für eine Benachrichtigung).
 - n8n muss zu den Zeiten laufen; läuft es auf einem PC, der abends aus ist, kommen die Zahlen erst beim nächsten geplanten oder manuellen Lauf.
 
@@ -146,4 +148,13 @@ Lokal testen: `file://` funktioniert nicht, es braucht einen kleinen Webserver, 
 
 - Angaben ohne Gewähr; verbindlich sind die amtlichen Zahlen und eure Spielquittung.
 - Der Gewinnbetrag ist die Quote je normalem Tippfeld (keine Systemscheine, keine Zusatzlotterien).
-- Sendet jemand das Formular exakt während eines laufenden Ziehungs-Updates ab, kann einer der beiden Commits den anderen überschreiben. Freitagabend das Formular daher besser nicht benutzen, sonst erneut absenden bzw. Workflow B manuell starten.
+### Gleichzeitige Änderungen
+
+Beide Workflows merken sich beim Laden den Stand (SHA) von `data.json` und schicken ihn beim Speichern mit. Hat sich die Datei dazwischen geändert, lehnt GitHub den Commit ab (HTTP 409) und es wird nichts überschrieben:
+
+- Workflow A zeigt „Nicht gespeichert – bitte erneut absenden“ (Home-Assistant-Variante: „Problem submitting response“). Einfach nochmal absenden.
+- Workflow B schlägt in *Executions* fehl; der nächste geplante Lauf (oder **Manuell testen**) trägt die Zahlen nach.
+
+Deshalb verwenden beide Workflows für GitHub den **HTTP-Request-Node** statt des GitHub-Nodes: Der GitHub-Node holt sich beim Speichern selbst den neuesten SHA und würde einen parallelen Commit stillschweigend überschreiben.
+
+Von Hand in `data.json` editieren ist ebenfalls sicher: Ein Workflow, der gerade läuft, scheitert dann und überschreibt die Handänderung nicht.

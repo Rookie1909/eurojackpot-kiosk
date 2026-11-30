@@ -27,3 +27,13 @@ function assertDataShape(data) {
     throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld "weeks").');
   }
 }
+
+// Ergebnis für den Node "data.json speichern": Inhalt als Base64 plus der SHA, mit dem
+// "data.json laden" die Datei gelesen hat. Hat sich data.json seitdem geändert (z. B. weil
+// Workflow A und B gleichzeitig laufen), lehnt GitHub den Commit mit 409 ab, statt den
+// anderen Stand zu überschreiben.
+function commitItem(content, message, extra = {}) {
+  const { sha } = $('JSON lesen').first().json;
+  if (!sha) throw new Error('SHA von data.json fehlt – ohne ihn wird nicht gespeichert.');
+  return { json: { content, contentBase64: Buffer.from(content, 'utf8').toString('base64'), sha, message, ...extra } };
+}

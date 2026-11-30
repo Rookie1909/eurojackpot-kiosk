@@ -13,28 +13,43 @@ const BRANCH = 'main';
 const node = (id, name, type, typeVersion, position, parameters, extra = {}) =>
   ({ id, name, type: `n8n-nodes-base.${type}`, typeVersion, position, parameters, ...extra });
 
-const repo = {
-  resource: 'file',
-  owner: { __rl: true, mode: 'name', value: OWNER },
-  repository: { __rl: true, mode: 'name', value: REPO },
-  filePath: 'data.json',
-};
+// GitHub-Zugriff über den HTTP-Request-Node mit der vorhandenen GitHub-Credential.
+// Der GitHub-Node von n8n holt sich beim Speichern selbst den aktuellsten SHA und würde
+// so einen parallelen Commit stillschweigend überschreiben. Hier wird stattdessen der SHA
+// mitgeschickt, mit dem die Datei geladen wurde (optimistisches Sperren): Hat sich data.json
+// zwischendurch geändert, antwortet GitHub mit 409 und nichts wird überschrieben.
+const API_FILE = `https://api.github.com/repos/${OWNER}/${REPO}/contents/data.json`;
 const retry = { retryOnFail: true, maxTries: 3, waitBetweenTries: 5000 };
+const github = {
+  authentication: 'predefinedCredentialType',
+  nodeCredentialType: 'githubApi',
+  sendHeaders: true,
+  headerParameters: { parameters: [
+    { name: 'Accept', value: 'application/vnd.github+json' },
+    { name: 'X-GitHub-Api-Version', value: '2022-11-28' },
+  ] },
+};
 
-const ghGet = (id, position) => node(id, 'data.json laden', 'github', 1.1, position, {
-  ...repo, operation: 'get', asBinaryProperty: true, binaryPropertyName: 'data',
-  additionalParameters: { reference: BRANCH },
+const ghGet = (id, position) => node(id, 'data.json laden', 'httpRequest', 4.2, position, {
+  method: 'GET',
+  url: `${API_FILE}?ref=${BRANCH}`,
+  ...github,
+  options: { response: { response: { responseFormat: 'json' } }, timeout: 20000 },
 }, retry);
 
-const readJson = (id, position) => node(id, 'JSON lesen', 'extractFromFile', 1.1, position, {
-  operation: 'fromJson', destinationKey: 'data', options: {},
-});
+const readJson = (id, position) =>
+  node(id, 'JSON lesen', 'code', 2, position, { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: read('json-lesen.js') });
 
-const ghEdit = (id, position) => node(id, 'data.json speichern', 'github', 1.1, position, {
-  ...repo, operation: 'edit', binaryData: false,
-  fileContent: '={{ $json.content }}', commitMessage: '={{ $json.message }}',
-  additionalParameters: { branch: { branch: BRANCH } },
-});
+// Bewusst ohne Wiederholung: Bei 409 würde ein erneuter Versuch mit demselben SHA ohnehin scheitern.
+const ghEdit = (id, position, extra = {}) => node(id, 'data.json speichern', 'httpRequest', 4.2, position, {
+  method: 'PUT',
+  url: "={{ $('JSON lesen').first().json.apiUrl }}",
+  ...github,
+  sendBody: true,
+  specifyBody: 'json',
+  jsonBody: `={{ JSON.stringify({ message: $json.message, content: $json.contentBase64, sha: $json.sha, branch: '${BRANCH}' }) }}`,
+  options: { timeout: 20000 },
+}, extra);
 
 const code = (id, name, file, position) =>
   node(id, name, 'code', 2, position, { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: withLib(file) });
@@ -89,7 +104,7 @@ const a = workflow('Eurojackpot A – Tipps erfassen', [
   ghGet('a4', [660, -100]),
   readJson('a5', [880, -100]),
   code('a6', 'Tipps einfügen', 'a-einfuegen.js', [1100, -100]),
-  ghEdit('a7', [1320, -100]),
+  ghEdit('a7', [1320, -100], { onError: 'continueErrorOutput' }),
   node('a8', 'Erfolgsseite', 'form', 2.5, [1540, -100], {
     operation: 'completion', respondWith: 'text',
     completionTitle: 'Gespeichert ✔',
@@ -100,6 +115,13 @@ const a = workflow('Eurojackpot A – Tipps erfassen', [
     completionTitle: 'Bitte prüfen – nichts gespeichert',
     completionMessage: '={{ $json.errorText }}',
   }, { webhookId: '7d0b6f0e-3a55-4f4b-9b0e-5a1e2c7e9a03' }),
+  node('a11', 'Nicht gespeichert', 'form', 2.5, [1540, 100], {
+    operation: 'completion', respondWith: 'text',
+    completionTitle: 'Nicht gespeichert – bitte erneut absenden',
+    completionMessage: 'data.json wurde gerade gleichzeitig geändert (z. B. durch die Freitagsziehung) '
+      + 'oder GitHub war nicht erreichbar. Damit nichts überschrieben wird, wurde dein Schein nicht gespeichert. '
+      + 'Bitte in einer Minute einfach noch einmal absenden.',
+  }, { webhookId: '7d0b6f0e-3a55-4f4b-9b0e-5a1e2c7e9a04' }),
 ], [
   ['Formular', 'Tipps prüfen'],
   ['Tipps prüfen', 'Eingaben ok?'],
@@ -108,7 +130,8 @@ const a = workflow('Eurojackpot A – Tipps erfassen', [
   ['data.json laden', 'JSON lesen'],
   ['JSON lesen', 'Tipps einfügen'],
   ['Tipps einfügen', 'data.json speichern'],
-  ['data.json speichern', 'Erfolgsseite'],
+  ['data.json speichern', 'Erfolgsseite', 0],
+  ['data.json speichern', 'Nicht gespeichert', 1],
 ]);
 
 // ---------- Workflow B ----------
@@ -170,6 +193,8 @@ aHa.nodes.push(node('a10', 'Eingabefehler', 'stopAndError', 1, [660, 140], {
   errorType: 'errorMessage', errorMessage: '={{ $json.errorText }}',
 }));
 delete aHa.connections['data.json speichern'];
+// Ohne Folgeseiten: Konflikt beim Speichern soll den Lauf abbrechen, damit das Formular einen Fehler zeigt.
+delete aHa.nodes.find((n) => n.name === 'data.json speichern').onError;
 aHa.connections['Eingaben ok?'].main[1] = [{ node: 'Eingabefehler', type: 'main', index: 0 }];
 
 for (const [file, wf] of [
