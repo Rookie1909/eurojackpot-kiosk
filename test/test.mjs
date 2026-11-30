@@ -168,6 +168,38 @@ test('nachträglich erfasster Schein wird sofort ausgewertet', () => {
   assert.equal(t.tips[0].result.label, '3+1');
 });
 
+const mail = (auswerten) => run(wfB, 'E-Mail vorbereiten', [], { Auswerten: auswerten });
+
+test('E-Mail: neue Zahlen erzeugen eine Mail mit Treffern und Link', () => {
+  assert.deepEqual(result.newDraws, DATES);
+  const m = mail([{ json: result }])[0].json;
+  assert.equal(m.subject, 'Eurojackpot 27.11.2026: 20-21-23-25-26 + 3-9 (und 4 weitere Ziehungen)');
+  assert.match(m.text, /Tipprunde \(Tipp 1\): 3 Richtige \+ 1 Eurozahl: Gewinnklasse 9, 20,00\s€/);
+  assert.match(m.text, /https:\/\/rookie1909\.github\.io\/eurojackpot-kiosk\//);
+  assert.match(m.html, /href="https:\/\/rookie1909\.github\.io\/eurojackpot-kiosk\/"/);
+  assert.ok(m.text.indexOf('27.11.2026') < m.text.indexOf('30.10.2026'), 'neueste Ziehung zuerst');
+});
+
+test('E-Mail: reiner Quoten-Nachtrag schickt keine zweite Mail', () => {
+  const partial = structuredClone(responses[4].json);
+  delete partial.auswertung.quoten;
+  const req = [requested[4]];
+  const step1 = evaluateRun(data, [{ json: partial }], req)[0].json;
+  assert.deepEqual(step1.newDraws, ['2026-11-27']);
+  assert.match(mail([{ json: step1 }])[0].json.text, /Quote folgt/);
+  const step2 = evaluateRun(JSON.parse(step1.content), [responses[4]], req)[0].json;
+  assert.deepEqual(step2.newDraws, []);
+  assert.deepEqual(mail([{ json: step2 }]), []);
+});
+
+test('E-Mail: Namen werden im HTML maskiert', () => {
+  const evil = addTicket(empty, { name: 'X', startdatum: '2026-11-27', laufzeit: 1 }).data;
+  evil.weeks[0].tickets[0].name = '<b>X</b>'; // data.json wird auch von Hand bearbeitet
+  const r = evaluateRun(evil, [responses[4]], [requested[4]])[0].json;
+  const m = mail([{ json: r }])[0].json;
+  assert.ok(!m.html.includes('<b>X</b>') && m.html.includes('&lt;b&gt;X&lt;/b&gt;'));
+});
+
 if (process.argv.includes('--write-example')) {
   writeFileSync(new URL('../data.example.json', import.meta.url), result.content);
   console.log('data.example.json geschrieben');

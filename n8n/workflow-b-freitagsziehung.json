@@ -175,7 +175,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"Auswerten\": Antworten parsen, Ziehungen zuordnen, Treffer berechnen.\nconst data = $('JSON lesen').first().json.data;\nconst requested = $('Offene Freitage').all().map((i) => i.json);\nconst today = requested[0].today;\n\nfunction parseDraw(j) {\n  // Für noch nicht gezogene Tage liefert die Quelle HTTP 200 mit gefülltem \"error\".\n  if (!j || j.error || !j.head) return null;\n\n  const groups = j.zahlen?.hauptlotterie?.ziehungen ?? [];\n  const pick = (title, count, max) => {\n    const group = groups.find((g) => g.bezeichnung === title);\n    const n = (group?.zahlenSortiert ?? []).map(Number).sort((a, b) => a - b);\n    const valid = n.length === count && new Set(n).size === count\n      && n.every((x) => Number.isInteger(x) && x >= 1 && x <= max);\n    return valid ? n : null;\n  };\n  const main = pick('5 aus 50', 5, 50);\n  const euro = pick('2 aus 12', 2, 12);\n  if (!main || !euro) return null;\n\n  const classes = j.auswertung?.quoten?.hauptlotterie?.ziehungen?.[0]?.gewinnklassen ?? [];\n  const quotas = classes.map((k) => ({\n    class: k.klasse,\n    match: String(k.kurzbeschreibung).replace(/\\s/g, ''),\n    winners: k.anzahl,\n    amount: k.quote,\n  }));\n  // Quoten nur übernehmen, wenn sie vollständig veröffentlicht sind.\n  const complete = quotas.length === 12\n    && quotas.every((q) => typeof q.winners === 'number' && typeof q.amount === 'number')\n    && quotas.some((q) => q.winners > 0)\n    && quotas.every((q) => q.winners === 0 || q.amount > 0);\n\n  return { date: j.head.datum, main, euro, quotas: complete ? quotas : null };\n}\n\nconst fingerprint = (d) => (d ? JSON.stringify([d.main, d.euro, d.quotas]) : '');\nconst changed = [];\n\nfor (const item of $input.all()) {\n  const raw = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n  const result = parseDraw(raw);\n  // Zuordnung über das Datum der Antwort, nie über die Reihenfolge.\n  if (!result || !requested.some((r) => r.date === result.date)) continue;\n  const week = data.weeks.find((w) => w.date === result.date);\n  if (!week) continue;\n\n  const draw = {\n    main: result.main,\n    euro: result.euro,\n    source: 'eurojackpot.com (WestLotto)',\n    fetchedAt: new Date().toISOString(),\n    quotas: result.quotas ?? week.draw?.quotas ?? null,\n  };\n  if (fingerprint(draw) === fingerprint(week.draw)) continue;\n\n  week.draw = draw;\n  for (const ticket of week.tickets) {\n    for (const tip of ticket.tips) tip.result = evaluate(tip, draw);\n  }\n  changed.push(week);\n}\n\nif (!changed.length) {\n  // Fehlen Zahlen auch nach mehr als einem Tag, soll der Lauf sichtbar fehlschlagen.\n  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);\n  const overdue = requested.filter((r) => r.date < yesterday\n    && !data.weeks.find((w) => w.date === r.date)?.draw);\n  if (overdue.length) {\n    throw new Error(`Keine Ziehungsdaten für ${overdue.map((r) => r.date).join(', ')} – Quelle prüfen.`);\n  }\n  return [];\n}\n\ndata.updatedAt = new Date().toISOString();\nchanged.sort((a, b) => a.date.localeCompare(b.date));\nconst latest = changed[changed.length - 1];\n\nreturn [{\n  json: {\n    content: serialize(data),\n    message: `Ziehung ${latest.date}: ${latest.draw.main.join('-')} + ${latest.draw.euro.join('-')}`\n      + (latest.draw.quotas ? ' (mit Quoten)' : '')\n      + (changed.length > 1 ? ` und ${changed.length - 1} weitere` : ''),\n    updatedWeeks: changed.map((w) => w.date),\n  },\n}];\n"
+        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"Auswerten\": Antworten parsen, Ziehungen zuordnen, Treffer berechnen.\nconst data = $('JSON lesen').first().json.data;\nconst requested = $('Offene Freitage').all().map((i) => i.json);\nconst today = requested[0].today;\n\nfunction parseDraw(j) {\n  // Für noch nicht gezogene Tage liefert die Quelle HTTP 200 mit gefülltem \"error\".\n  if (!j || j.error || !j.head) return null;\n\n  const groups = j.zahlen?.hauptlotterie?.ziehungen ?? [];\n  const pick = (title, count, max) => {\n    const group = groups.find((g) => g.bezeichnung === title);\n    const n = (group?.zahlenSortiert ?? []).map(Number).sort((a, b) => a - b);\n    const valid = n.length === count && new Set(n).size === count\n      && n.every((x) => Number.isInteger(x) && x >= 1 && x <= max);\n    return valid ? n : null;\n  };\n  const main = pick('5 aus 50', 5, 50);\n  const euro = pick('2 aus 12', 2, 12);\n  if (!main || !euro) return null;\n\n  const classes = j.auswertung?.quoten?.hauptlotterie?.ziehungen?.[0]?.gewinnklassen ?? [];\n  const quotas = classes.map((k) => ({\n    class: k.klasse,\n    match: String(k.kurzbeschreibung).replace(/\\s/g, ''),\n    winners: k.anzahl,\n    amount: k.quote,\n  }));\n  // Quoten nur übernehmen, wenn sie vollständig veröffentlicht sind.\n  const complete = quotas.length === 12\n    && quotas.every((q) => typeof q.winners === 'number' && typeof q.amount === 'number')\n    && quotas.some((q) => q.winners > 0)\n    && quotas.every((q) => q.winners === 0 || q.amount > 0);\n\n  return { date: j.head.datum, main, euro, quotas: complete ? quotas : null };\n}\n\nconst fingerprint = (d) => (d ? JSON.stringify([d.main, d.euro, d.quotas]) : '');\nconst changed = [];\nconst newDraws = []; // Wochen, die in diesem Lauf erstmals Zahlen bekommen (für die E-Mail)\n\nfor (const item of $input.all()) {\n  const raw = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;\n  const result = parseDraw(raw);\n  // Zuordnung über das Datum der Antwort, nie über die Reihenfolge.\n  if (!result || !requested.some((r) => r.date === result.date)) continue;\n  const week = data.weeks.find((w) => w.date === result.date);\n  if (!week) continue;\n\n  const draw = {\n    main: result.main,\n    euro: result.euro,\n    source: 'eurojackpot.com (WestLotto)',\n    fetchedAt: new Date().toISOString(),\n    quotas: result.quotas ?? week.draw?.quotas ?? null,\n  };\n  if (fingerprint(draw) === fingerprint(week.draw)) continue;\n\n  if (!week.draw) newDraws.push(week.date);\n  week.draw = draw;\n  for (const ticket of week.tickets) {\n    for (const tip of ticket.tips) tip.result = evaluate(tip, draw);\n  }\n  changed.push(week);\n}\n\nif (!changed.length) {\n  // Fehlen Zahlen auch nach mehr als einem Tag, soll der Lauf sichtbar fehlschlagen.\n  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);\n  const overdue = requested.filter((r) => r.date < yesterday\n    && !data.weeks.find((w) => w.date === r.date)?.draw);\n  if (overdue.length) {\n    throw new Error(`Keine Ziehungsdaten für ${overdue.map((r) => r.date).join(', ')} – Quelle prüfen.`);\n  }\n  return [];\n}\n\ndata.updatedAt = new Date().toISOString();\nchanged.sort((a, b) => a.date.localeCompare(b.date));\nconst latest = changed[changed.length - 1];\n\nreturn [{\n  json: {\n    content: serialize(data),\n    message: `Ziehung ${latest.date}: ${latest.draw.main.join('-')} + ${latest.draw.euro.join('-')}`\n      + (latest.draw.quotas ? ' (mit Quoten)' : '')\n      + (changed.length > 1 ? ` und ${changed.length - 1} weitere` : ''),\n    updatedWeeks: changed.map((w) => w.date),\n    newDraws: newDraws.sort(),\n  },\n}];\n"
       }
     },
     {
@@ -210,6 +210,60 @@
           }
         }
       }
+    },
+    {
+      "id": "b9",
+      "name": "E-Mail vorbereiten",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const SITE_URL = \"https://rookie1909.github.io/eurojackpot-kiosk/\"; // Link zur Kiosk-Seite\n// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"E-Mail vorbereiten\": nur wenn dieser Lauf neue Ziehungszahlen gespeichert hat.\n// Reine Quoten-Nachträge (z. B. Samstag 09:00) schicken keine zweite Mail.\n// SITE_URL setzt build.mjs davor; Empfänger und Absender stehen nur im Node \"E-Mail senden\".\nconst run = $('Auswerten').first().json;\nconst newDraws = run.newDraws ?? [];\nif (!newDraws.length) return [];\n\nconst data = JSON.parse(run.content);\nconst weeks = newDraws.map((date) => data.weeks.find((w) => w.date === date)).filter(Boolean);\nif (!weeks.length) return [];\n\nconst euro = (n) => new Intl.NumberFormat('de-DE', { style: 'currency', currency: data.currency || 'EUR' }).format(n);\nconst day = (iso) => iso.split('-').reverse().join('.');\nconst esc = (s) => String(s).replace(/[&<>\"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst nums = (d) => `${d.main.join(' - ')}  |  ${d.euro.join(' - ')}`;\n\nfunction verdict(r) {\n  if (!r) return 'noch nicht ausgewertet';\n  const hits = `${r.main.length} Richtige + ${r.euro.length} Eurozahl${r.euro.length === 1 ? '' : 'en'}`;\n  if (!r.class) return `${hits}, leider kein Gewinn`;\n  if (r.amount === null) return `${hits}: Gewinnklasse ${r.class}, Quote folgt`;\n  return `${hits}: Gewinnklasse ${r.class}, ${euro(r.amount)}`;\n}\n\n// Eine Zeile je Tipp, mit Name des Scheins.\nconst lines = (w) => w.tickets.flatMap((t) => t.tips.map((tip) => ({\n  name: t.tips.length > 1 ? `${t.name} (Tipp ${tip.nr})` : t.name,\n  text: verdict(tip.result),\n  win: Boolean(tip.result?.class),\n})));\n\nconst latest = weeks[weeks.length - 1];\nconst subject = `Eurojackpot ${day(latest.date)}: ${latest.draw.main.join('-')} + ${latest.draw.euro.join('-')}`\n  + (weeks.length > 1 ? ` (und ${weeks.length - 1} weitere Ziehung${weeks.length > 2 ? 'en' : ''})` : '');\n\nconst textParts = [];\nconst htmlParts = [];\nfor (const w of [...weeks].reverse()) {\n  const t = w.tickets[0];\n  const round = t ? ` (Woche ${t.week} von ${t.weeks})` : '';\n  const rows = lines(w);\n  textParts.push(\n    `Ziehung vom ${day(w.date)}${round}`,\n    `Zahlen: ${nums(w.draw)}`,\n    '',\n    ...rows.map((r) => `${r.win ? '★' : '-'} ${r.name}: ${r.text}`),\n    '',\n  );\n  htmlParts.push(\n    `<h2 style=\"margin:24px 0 4px;font-size:18px\">Ziehung vom ${day(w.date)}${esc(round)}</h2>`,\n    `<p style=\"margin:0 0 12px;font-size:22px;font-weight:bold;letter-spacing:1px\">${w.draw.main.join(' &middot; ')}`\n      + ` <span style=\"color:#c9a227\">&nbsp;|&nbsp; ${w.draw.euro.join(' &middot; ')}</span></p>`,\n    '<ul style=\"padding-left:20px;margin:0\">',\n    ...rows.map((r) => `<li style=\"margin:4px 0${r.win ? ';font-weight:bold' : ''}\">${esc(r.name)}: ${esc(r.text)}</li>`),\n    '</ul>',\n  );\n}\n\nconst text = [\n  'Hallo zusammen,',\n  '',\n  'die Eurojackpot-Zahlen sind da.',\n  '',\n  ...textParts,\n  `Alle Details und Wochen auf der Kiosk-Seite: ${SITE_URL}`,\n  '',\n  'Angaben ohne Gewähr, verbindlich sind die amtlichen Zahlen und die Spielquittung.',\n].join('\\n');\n\nconst html = `<!doctype html><html><body style=\"font-family:Arial,Helvetica,sans-serif;color:#222;max-width:560px\">\n<p>Hallo zusammen,</p>\n<p>die Eurojackpot-Zahlen sind da.</p>\n${htmlParts.join('\\n')}\n<p style=\"margin:28px 0\"><a href=\"${esc(SITE_URL)}\" style=\"background:#c9a227;color:#000;padding:12px 20px;border-radius:6px;text-decoration:none;font-weight:bold\">Zur Kiosk-Seite</a></p>\n<p style=\"font-size:12px;color:#777\">Angaben ohne Gewähr, verbindlich sind die amtlichen Zahlen und die Spielquittung.</p>\n</body></html>`;\n\nreturn [{ json: { subject, text, html, dates: weeks.map((w) => w.date) } }];\n"
+      }
+    },
+    {
+      "id": "b10",
+      "name": "Pages abwarten",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1780,
+        0
+      ],
+      "parameters": {
+        "amount": 2,
+        "unit": "minutes"
+      },
+      "webhookId": "7d0b6f0e-3a55-4f4b-9b0e-5a1e2c7e9b10"
+    },
+    {
+      "id": "b11",
+      "name": "E-Mail senden",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2000,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "Eurojackpot-Kiosk <DEINE-ABSENDER-ADRESSE@example.com>",
+        "toEmail": "EMPFAENGER-1@example.com, EMPFAENGER-2@example.com",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "both",
+        "text": "={{ $json.text }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
     }
   ],
   "connections": {
@@ -284,6 +338,39 @@
         [
           {
             "node": "data.json speichern",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "data.json speichern": {
+      "main": [
+        [
+          {
+            "node": "E-Mail vorbereiten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "E-Mail vorbereiten": {
+      "main": [
+        [
+          {
+            "node": "Pages abwarten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pages abwarten": {
+      "main": [
+        [
+          {
+            "node": "E-Mail senden",
             "type": "main",
             "index": 0
           }

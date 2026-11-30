@@ -9,6 +9,8 @@ const withLib = (f) => `${lib}\n${read(f)}`;
 const OWNER = 'DEIN-GITHUB-NAME';
 const REPO = 'eurojackpot-kiosk';
 const BRANCH = 'main';
+// Adresse der Kiosk-Seite für den Link in der E-Mail nach jeder Ziehung.
+const SITE_URL = 'https://rookie1909.github.io/eurojackpot-kiosk/';
 
 const node = (id, name, type, typeVersion, position, parameters, extra = {}) =>
   ({ id, name, type: `n8n-nodes-base.${type}`, typeVersion, position, parameters, ...extra });
@@ -36,8 +38,8 @@ const ghEdit = (id, position) => node(id, 'data.json speichern', 'github', 1.1, 
   additionalParameters: { branch: { branch: BRANCH } },
 });
 
-const code = (id, name, file, position) =>
-  node(id, name, 'code', 2, position, { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: withLib(file) });
+const code = (id, name, file, position, prefix = '') =>
+  node(id, name, 'code', 2, position, { mode: 'runOnceForAllItems', language: 'javaScript', jsCode: prefix + withLib(file) });
 
 // Verbindungen: [von, nach, Ausgang]
 const connect = (links) => links.reduce((acc, [from, to, out = 0]) => {
@@ -144,6 +146,21 @@ const b = workflow('Eurojackpot B – Freitagsziehung', [
   }, retry),
   code('b7', 'Auswerten', 'b-auswerten.js', [1120, 0]),
   ghEdit('b8', [1340, 0]),
+  code('b9', 'E-Mail vorbereiten', 'b-email.js', [1560, 0],
+    `const SITE_URL = ${JSON.stringify(SITE_URL)}; // Link zur Kiosk-Seite\n`),
+  // GitHub Pages braucht nach dem Commit 1–2 Minuten, erst dann zeigt der Link die neuen Zahlen.
+  node('b10', 'Pages abwarten', 'wait', 1.1, [1780, 0], { amount: 2, unit: 'minutes' },
+    { webhookId: '7d0b6f0e-3a55-4f4b-9b0e-5a1e2c7e9b10' }),
+  // Absender, Empfänger und SMTP-Credential nur hier in n8n setzen, nie ins öffentliche Repo.
+  node('b11', 'E-Mail senden', 'emailSend', 2.1, [2000, 0], {
+    fromEmail: 'Eurojackpot-Kiosk <DEINE-ABSENDER-ADRESSE@example.com>',
+    toEmail: 'EMPFAENGER-1@example.com, EMPFAENGER-2@example.com',
+    subject: '={{ $json.subject }}',
+    emailFormat: 'both',
+    text: '={{ $json.text }}',
+    html: '={{ $json.html }}',
+    options: { appendAttribution: false },
+  }, retry),
 ], [
   ['Zeitplan Fr + Sa', 'data.json laden'],
   ['Manuell testen', 'data.json laden'],
@@ -152,6 +169,9 @@ const b = workflow('Eurojackpot B – Freitagsziehung', [
   ['Offene Freitage', 'Ziehung abrufen'],
   ['Ziehung abrufen', 'Auswerten'],
   ['Auswerten', 'data.json speichern'],
+  ['data.json speichern', 'E-Mail vorbereiten'],
+  ['E-Mail vorbereiten', 'Pages abwarten'],
+  ['Pages abwarten', 'E-Mail senden'],
 ]);
 
 // ---------- Workflow A für die Home-Assistant-App "n8n" ----------
