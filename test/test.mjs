@@ -3,6 +3,7 @@
 //          node test/test.mjs --write-example  (zusätzlich data.example.json neu erzeugen)
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { isFestiveSeason, festiveOverride } from '../season.js';
 
 const load = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8').replace(/^﻿/, ''));
 const wfA = load('../n8n/workflow-a-tipps-erfassen.json');
@@ -172,4 +173,17 @@ if (process.argv.includes('--write-example')) {
   writeFileSync(new URL('../data.example.json', import.meta.url), result.content);
   console.log('data.example.json geschrieben');
 }
+test('Weihnachtsdeko nur vom 20.11. bis 06.01.', () => {
+  for (const d of ['2026-11-20', '2026-12-04', '2026-12-31', '2027-01-01', '2027-01-06']) assert.equal(isFestiveSeason(d), true, d);
+  for (const d of ['2026-11-19', '2027-01-07', '2027-01-22', '2027-07-01']) assert.equal(isFestiveSeason(d), false, d);
+});
+
+test('?xmas schaltet die Deko zum Testen an oder aus', () => {
+  assert.equal(festiveOverride(''), null);
+  assert.equal(festiveOverride('?demo'), null);
+  assert.equal(festiveOverride('?xmas'), true);
+  assert.equal(festiveOverride('?demo&xmas=1'), true);
+  assert.equal(festiveOverride('?xmas=0'), false);
+});
+
 console.log(`\n${passed} Tests bestanden.`);

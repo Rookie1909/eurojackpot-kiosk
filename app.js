@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createFestive } from './festive.js';
+import { isFestiveSeason, festiveOverride } from './season.js';
 
 window.__kioskStarted = true;
 
@@ -67,6 +68,8 @@ for (const light of [keyLight, rimLight, ambient]) {
 }
 
 const festive = createFestive(scene, { motion: MOTION });
+const FESTIVE_FORCED = festiveOverride(location.search);
+let festiveOn = false;
 
 // ---------------------------------------------------------------------------
 // Geteilte Geometrien, Texturen, Materialien
@@ -656,6 +659,16 @@ async function loadData() {
   }
 }
 
+// Weihnachtszeit an oder aus (Seite läuft als Kiosk tagelang, daher regelmäßig prüfen).
+// Ändert die Kopfzeilenhöhe, deshalb danach neu layouten.
+function applySeason() {
+  const on = FESTIVE_FORCED ?? isFestiveSeason(todayIso());
+  if (on === festiveOn) return false;
+  festiveOn = on;
+  document.documentElement.classList.toggle('festive', on);
+  return true;
+}
+
 function resize() {
   computeLayout();
   if (weeks.length) {
@@ -694,7 +707,7 @@ function frame() {
     }
   }
 
-  festive.show(weeks.length > 0);
+  festive.show(festiveOn && weeks.length > 0);
   festive.update(t);
 
   renderer.setScissorTest(false);
@@ -719,6 +732,7 @@ function frame() {
 }
 
 showContent(false, 'Lade Zahlen …');
+applySeason();
 computeLayout();
 new ResizeObserver(() => {
   if (dom.app.clientWidth !== layout.w || dom.app.clientHeight !== layout.h) resize();
@@ -726,4 +740,5 @@ new ResizeObserver(() => {
 renderer.setAnimationLoop(frame);
 loadData();
 setInterval(() => { if (!document.hidden && !drag) loadData(); }, REFRESH_MS);
+setInterval(() => { if (applySeason()) resize(); }, 60_000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) loadData(); });

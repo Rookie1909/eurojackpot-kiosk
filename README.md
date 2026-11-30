@@ -14,6 +14,7 @@ eurojackpot.com ► Workflow B ─┘
 |---|---|
 | `index.html`, `style.css`, `app.js`, `.nojekyll` | Webseite (kein Build nötig, Three.js 0.170.0 via CDN) |
 | `festive.js` | Weihnachtsdeko in 3D: Tannenbaum, A320, Schnee (Namen: `index.html`, Lichterkette: `style.css`) |
+| `season.js` | Zeitraum der Weihnachtsdeko (20.11. bis 06.01.) |
 | `data.json` | „Datenbank“, startet leer, wird nur von n8n beschrieben |
 | `data.example.json` | Demo mit echten Ziehungen und erfundenen Tipps (`?demo` an die URL hängen) |
 | `data.schema.json` | JSON-Schema (Draft 2020-12) |
@@ -139,6 +140,7 @@ JSON-Schnittstelle der WestLotto-Seite, statt HTML-Scraping. Sie ist **nicht öf
 - Gold ausgefüllter Punkt = Woche mit Gewinn, Ring = noch nicht gezogen.
 - Daten werden mit `?t=<Zeitstempel>` geladen, beim Zurückkehren zur App und alle 5 Minuten.
 - Nach einem Commit braucht GitHub Pages etwa 1–2 Minuten.
+- Weihnachtsdeko (Baum, Flugzeug, Schnee, Lichterkette, rot-grüne Namen) erscheint nur vom 20.11. bis 06.01. und schaltet sich am Kiosk von selbst um. Zum Ausprobieren `?xmas` (an) oder `?xmas=0` (aus) an die URL hängen.
 
 Lokal testen: `file://` funktioniert nicht, es braucht einen kleinen Webserver, z. B. `npx http-server -p 8080` und dann `http://localhost:8080/?demo`.
 
