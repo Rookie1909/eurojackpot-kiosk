@@ -18,7 +18,7 @@ eurojackpot.com ► Workflow B ─┘
 | `data.example.json` | Demo mit echten Ziehungen und erfundenen Tipps (`?demo` an die URL hängen) |
 | `data.schema.json` | JSON-Schema (Draft 2020-12) |
 | `n8n/workflow-a-tipps-erfassen.json` | Import: Formular → Validierung → Commit |
-| `n8n/workflow-b-freitagsziehung.json` | Import: Zeitplan → Zahlen und Quoten → Treffer → Commit |
+| `n8n/workflow-b-freitagsziehung.json` | Import: Zeitplan → Zahlen und Quoten → Treffer → Commit → E-Mail |
 | `n8n/code/`, `n8n/build.mjs` | Quelltext der Code-Nodes; `node n8n/build.mjs` erzeugt die Workflows neu |
 | `test/` | `node test/test.mjs` prüft die Workflow-Logik offline |
 
@@ -131,6 +131,26 @@ Korrigieren: mit gleichem Namen und Startdatum erneut absenden, das überschreib
 `https://www.eurojackpot.com/wlinfo/WL_InfoService?client=jsn&gruppe=ZahlenUndQuoten&spielart=EJ&adg=ja&lang=de&datum=YYYY-MM-DD`
 
 JSON-Schnittstelle der WestLotto-Seite, statt HTML-Scraping. Sie ist **nicht öffentlich dokumentiert** und kann sich ohne Ankündigung ändern. Der Parser prüft Datum, Anzahl und Zahlenbereich und speichert Quoten nur vollständig.
+
+## Schritt 5: E-Mail nach jeder Ziehung
+
+Workflow B schickt nach dem Commit neuer Zahlen eine Mail mit den Zahlen, den Treffern je Spieler und einem Button zur Kiosk-Seite.
+
+1. In n8n: **Credentials → New → SMTP**. Beispiele:
+   - Gmail: Host `smtp.gmail.com`, Port `465`, SSL/TLS an, User = Gmail-Adresse, Passwort = [App-Passwort](https://myaccount.google.com/apppasswords) (braucht 2-Faktor-Anmeldung).
+   - GMX: `mail.gmx.net`, Port `465`, SSL/TLS an. Web.de: `smtp.web.de`, Port `587`, SSL/TLS aus (STARTTLS). Bei beiden vorher in den Postfach-Einstellungen „POP3/IMAP/SMTP“ erlauben.
+2. Node **E-Mail senden**: Credential wählen, bei *From Email* die eigene Adresse, bei *To Email* die Empfänger (mit Komma getrennt) eintragen. Sollen sich die Empfänger nicht gegenseitig sehen: *To* = eigene Adresse, Empfänger unter *Add Option → BCC*.
+3. Workflow speichern bzw. veröffentlichen. Testen: **Manuell testen** nach einer Ziehung, deren Woche in `data.json` noch `"draw": null` hat.
+
+| Node | Aufgabe |
+|---|---|
+| E-Mail vorbereiten | Nur wenn der Lauf eine Woche **erstmals** mit Zahlen gefüllt hat. Quoten-Nachträge (Sa 09:00) schicken keine zweite Mail. Mehrere nachgeholte Ziehungen landen in einer Mail. |
+| Pages abwarten | 2 Minuten, damit GitHub Pages die neuen Zahlen schon zeigt, wenn die Mail ankommt |
+| E-Mail senden | SMTP, Text- und HTML-Fassung |
+
+- Den Link ändert `SITE_URL` oben in `n8n/build.mjs`, danach `node n8n/build.mjs` und den Workflow neu importieren (Credentials und Empfänger danach erneut eintragen).
+- Mailadressen und Zugangsdaten gehören nur in n8n, nie ins Repository: es ist öffentlich.
+- Wer den Workflow schon importiert hat, kann statt Neuimport auch nur die drei neuen Nodes aus der JSON-Datei kopieren; dann aber auch **Auswerten** ersetzen, das liefert jetzt `newDraws` mit.
 
 ## Bedienung der Webseite
 

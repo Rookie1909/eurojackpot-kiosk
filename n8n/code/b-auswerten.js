@@ -37,6 +37,7 @@ function parseDraw(j) {
 
 const fingerprint = (d) => (d ? JSON.stringify([d.main, d.euro, d.quotas]) : '');
 const changed = [];
+const newDraws = []; // Wochen, die in diesem Lauf erstmals Zahlen bekommen (für die E-Mail)
 
 for (const item of $input.all()) {
   const raw = typeof item.json.data === 'string' ? JSON.parse(item.json.data) : item.json;
@@ -55,6 +56,7 @@ for (const item of $input.all()) {
   };
   if (fingerprint(draw) === fingerprint(week.draw)) continue;
 
+  if (!week.draw) newDraws.push(week.date);
   week.draw = draw;
   for (const ticket of week.tickets) {
     for (const tip of ticket.tips) tip.result = evaluate(tip, draw);
@@ -84,5 +86,6 @@ return [{
       + (latest.draw.quotas ? ' (mit Quoten)' : '')
       + (changed.length > 1 ? ` und ${changed.length - 1} weitere` : ''),
     updatedWeeks: changed.map((w) => w.date),
+    newDraws: newDraws.sort(),
   },
 }];
