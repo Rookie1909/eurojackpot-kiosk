@@ -149,7 +149,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"Tipps prüfen\": Formulareingaben validieren und die Freitags-Termine ausrollen.\nconst MAX_TIPS = 6;\nconst input = $input.first().json;\nconst field = (name, label) => String(input[name] ?? input[label] ?? '').trim();\nconst errors = [];\n\n// Name\nconst name = field('name', 'Spieler- / Schein-Name').replace(/[<>]/g, '').replace(/\\s+/g, ' ').slice(0, 30);\nif (!name) errors.push('Bitte einen Spieler- oder Schein-Namen angeben.');\n\n// Startdatum (muss ein Freitag sein)\nconst start = field('startdatum', 'Startdatum (erster Freitag)').slice(0, 10);\nconst startDate = new Date(`${start}T00:00:00Z`);\nconst validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(start)\n  && !Number.isNaN(startDate.getTime())\n  && startDate.toISOString().slice(0, 10) === start;\nif (!validDate) errors.push('Das Startdatum ist ungültig.');\nelse if (startDate.getUTCDay() !== 5) errors.push(`Das Startdatum ${start} ist kein Freitag.`);\n\n// Laufzeit\nconst weeksRaw = field('laufzeit', 'Laufzeit in Wochen') || '8';\nconst weeks = Number(weeksRaw);\nif (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) errors.push('Die Laufzeit muss zwischen 1 und 52 Wochen liegen.');\n\n// Tippfelder\nfunction parseNumbers(raw, count, max, title) {\n  if (!/^[\\d\\s,;.+\\-\\/|]+$/.test(raw)) {\n    errors.push(`${title}: nur Zahlen und Trennzeichen erlaubt.`);\n    return null;\n  }\n  const nums = raw.split(/\\D+/).filter(Boolean).map(Number);\n  if (nums.length !== count) {\n    errors.push(`${title}: genau ${count} Zahlen erforderlich (erkannt: ${nums.length}).`);\n    return null;\n  }\n  const outside = nums.filter((n) => n < 1 || n > max);\n  if (outside.length) {\n    errors.push(`${title}: ${outside.join(', ')} liegt außerhalb von 1–${max}.`);\n    return null;\n  }\n  if (new Set(nums).size !== nums.length) {\n    errors.push(`${title}: doppelte Zahl.`);\n    return null;\n  }\n  return nums.sort((a, b) => a - b);\n}\n\nconst tips = [];\nconst seen = new Map();\nlet filledFields = 0;\nfor (let i = 1; i <= MAX_TIPS; i++) {\n  const rawMain = field(`tipp${i}_haupt`, `Tipp ${i} – Hauptzahlen (5 aus 50)`);\n  const rawEuro = field(`tipp${i}_euro`, `Tipp ${i} – Eurozahlen (2 aus 12)`);\n  if (!rawMain && !rawEuro) continue;\n  filledFields++;\n  if (!rawMain || !rawEuro) {\n    errors.push(`Tipp ${i}: Haupt- UND Eurozahlen ausfüllen.`);\n    continue;\n  }\n  const main = parseNumbers(rawMain, 5, 50, `Tipp ${i} Hauptzahlen`);\n  const euro = parseNumbers(rawEuro, 2, 12, `Tipp ${i} Eurozahlen`);\n  if (!main || !euro) continue;\n  const key = `${main.join('-')}+${euro.join('-')}`;\n  if (seen.has(key)) {\n    errors.push(`Tipp ${i} ist identisch mit Tipp ${seen.get(key)}.`);\n    continue;\n  }\n  seen.set(key, i);\n  tips.push({ nr: i, main, euro });\n}\nif (!filledFields) errors.push('Mindestens ein Tippfeld ausfüllen.');\n\nif (errors.length) {\n  return [{ json: { ok: false, errors, errorText: errors.join('\\n') } }];\n}\n\nconst slug = name.toLowerCase()\n  .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')\n  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'schein';\n\nconst dates = Array.from({ length: weeks }, (_, i) =>\n  new Date(startDate.getTime() + i * 7 * 86400000).toISOString().slice(0, 10));\n\nreturn [{ json: { ok: true, errors: [], ticket: { ticketId: `${slug}-${start}`, name, dates, tips } } }];\n"
+        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Ergebnis für den Node \"data.json speichern\": Inhalt als Base64 plus der SHA, mit dem\n// \"data.json laden\" die Datei gelesen hat. Hat sich data.json seitdem geändert (z. B. weil\n// Workflow A und B gleichzeitig laufen), lehnt GitHub den Commit mit 409 ab, statt den\n// anderen Stand zu überschreiben.\nfunction commitItem(content, message, extra = {}) {\n  const { sha } = $('JSON lesen').first().json;\n  if (!sha) throw new Error('SHA von data.json fehlt – ohne ihn wird nicht gespeichert.');\n  return { json: { content, contentBase64: Buffer.from(content, 'utf8').toString('base64'), sha, message, ...extra } };\n}\n\n// Node \"Tipps prüfen\": Formulareingaben validieren und die Freitags-Termine ausrollen.\nconst MAX_TIPS = 6;\nconst input = $input.first().json;\nconst field = (name, label) => String(input[name] ?? input[label] ?? '').trim();\nconst errors = [];\n\n// Name\nconst name = field('name', 'Spieler- / Schein-Name').replace(/[<>]/g, '').replace(/\\s+/g, ' ').slice(0, 30);\nif (!name) errors.push('Bitte einen Spieler- oder Schein-Namen angeben.');\n\n// Startdatum (muss ein Freitag sein)\nconst start = field('startdatum', 'Startdatum (erster Freitag)').slice(0, 10);\nconst startDate = new Date(`${start}T00:00:00Z`);\nconst validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(start)\n  && !Number.isNaN(startDate.getTime())\n  && startDate.toISOString().slice(0, 10) === start;\nif (!validDate) errors.push('Das Startdatum ist ungültig.');\nelse if (startDate.getUTCDay() !== 5) errors.push(`Das Startdatum ${start} ist kein Freitag.`);\n\n// Laufzeit\nconst weeksRaw = field('laufzeit', 'Laufzeit in Wochen') || '8';\nconst weeks = Number(weeksRaw);\nif (!Number.isInteger(weeks) || weeks < 1 || weeks > 52) errors.push('Die Laufzeit muss zwischen 1 und 52 Wochen liegen.');\n\n// Tippfelder\nfunction parseNumbers(raw, count, max, title) {\n  if (!/^[\\d\\s,;.+\\-\\/|]+$/.test(raw)) {\n    errors.push(`${title}: nur Zahlen und Trennzeichen erlaubt.`);\n    return null;\n  }\n  const nums = raw.split(/\\D+/).filter(Boolean).map(Number);\n  if (nums.length !== count) {\n    errors.push(`${title}: genau ${count} Zahlen erforderlich (erkannt: ${nums.length}).`);\n    return null;\n  }\n  const outside = nums.filter((n) => n < 1 || n > max);\n  if (outside.length) {\n    errors.push(`${title}: ${outside.join(', ')} liegt außerhalb von 1–${max}.`);\n    return null;\n  }\n  if (new Set(nums).size !== nums.length) {\n    errors.push(`${title}: doppelte Zahl.`);\n    return null;\n  }\n  return nums.sort((a, b) => a - b);\n}\n\nconst tips = [];\nconst seen = new Map();\nlet filledFields = 0;\nfor (let i = 1; i <= MAX_TIPS; i++) {\n  const rawMain = field(`tipp${i}_haupt`, `Tipp ${i} – Hauptzahlen (5 aus 50)`);\n  const rawEuro = field(`tipp${i}_euro`, `Tipp ${i} – Eurozahlen (2 aus 12)`);\n  if (!rawMain && !rawEuro) continue;\n  filledFields++;\n  if (!rawMain || !rawEuro) {\n    errors.push(`Tipp ${i}: Haupt- UND Eurozahlen ausfüllen.`);\n    continue;\n  }\n  const main = parseNumbers(rawMain, 5, 50, `Tipp ${i} Hauptzahlen`);\n  const euro = parseNumbers(rawEuro, 2, 12, `Tipp ${i} Eurozahlen`);\n  if (!main || !euro) continue;\n  const key = `${main.join('-')}+${euro.join('-')}`;\n  if (seen.has(key)) {\n    errors.push(`Tipp ${i} ist identisch mit Tipp ${seen.get(key)}.`);\n    continue;\n  }\n  seen.set(key, i);\n  tips.push({ nr: i, main, euro });\n}\nif (!filledFields) errors.push('Mindestens ein Tippfeld ausfüllen.');\n\nif (errors.length) {\n  return [{ json: { ok: false, errors, errorText: errors.join('\\n') } }];\n}\n\nconst slug = name.toLowerCase()\n  .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')\n  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'schein';\n\nconst dates = Array.from({ length: weeks }, (_, i) =>\n  new Date(startDate.getTime() + i * 7 * 86400000).toISOString().slice(0, 10));\n\nreturn [{ json: { ok: true, errors: [], ticket: { ticketId: `${slug}-${start}`, name, dates, tips } } }];\n"
       }
     },
     {
@@ -189,30 +189,37 @@
     {
       "id": "a4",
       "name": "data.json laden",
-      "type": "n8n-nodes-base.github",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         660,
         -100
       ],
       "parameters": {
-        "resource": "file",
-        "owner": {
-          "__rl": true,
-          "mode": "name",
-          "value": "DEIN-GITHUB-NAME"
+        "method": "GET",
+        "url": "https://api.github.com/repos/DEIN-GITHUB-NAME/eurojackpot-kiosk/contents/data.json?ref=main",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
         },
-        "repository": {
-          "__rl": true,
-          "mode": "name",
-          "value": "eurojackpot-kiosk"
-        },
-        "filePath": "data.json",
-        "operation": "get",
-        "asBinaryProperty": true,
-        "binaryPropertyName": "data",
-        "additionalParameters": {
-          "reference": "main"
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          },
+          "timeout": 20000
         }
       },
       "retryOnFail": true,
@@ -222,16 +229,16 @@
     {
       "id": "a5",
       "name": "JSON lesen",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         880,
         -100
       ],
       "parameters": {
-        "operation": "fromJson",
-        "destinationKey": "data",
-        "options": {}
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Node \"JSON lesen\": Antwort der GitHub-Contents-API dekodieren und den SHA merken.\n// Der SHA ist der Stand, auf dem die Änderung aufbaut; \"data.json speichern\" schickt ihn mit.\nconst file = $input.first().json;\nif (file.encoding !== 'base64' || typeof file.content !== 'string' || !file.sha) {\n  throw new Error('data.json konnte nicht von GitHub gelesen werden (Inhalt oder SHA fehlt).');\n}\nconst data = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8').replace(/^﻿/, ''));\nreturn [{ json: { data, sha: file.sha, apiUrl: String(file.url).split('?')[0] } }];\n"
       }
     },
     {
@@ -246,39 +253,41 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Node \"Tipps einfügen\": neuen Schein in data.json einsortieren.\n// Gleicher Name + gleiches Startdatum ersetzt den vorhandenen Schein (Korrektur möglich).\nconst data = $('JSON lesen').first().json.data;\nconst { ticket } = $('Tipps prüfen').first().json;\nassertDataShape(data);\n\nlet replaced = false;\nfor (const week of data.weeks) {\n  const before = week.tickets.length;\n  week.tickets = week.tickets.filter((t) => t.ticketId !== ticket.ticketId);\n  if (week.tickets.length !== before) replaced = true;\n}\n\nticket.dates.forEach((date, i) => {\n  let week = data.weeks.find((w) => w.date === date);\n  if (!week) {\n    week = { date, draw: null, tickets: [] };\n    data.weeks.push(week);\n  }\n  week.tickets.push({\n    ticketId: ticket.ticketId,\n    name: ticket.name,\n    week: i + 1,\n    weeks: ticket.dates.length,\n    tips: ticket.tips.map((t) => ({\n      nr: t.nr,\n      main: t.main,\n      euro: t.euro,\n      result: week.draw ? evaluate(t, week.draw) : null,\n    })),\n  });\n});\n\ndata.weeks = data.weeks\n  .filter((w) => w.tickets.length > 0)\n  .sort((a, b) => a.date.localeCompare(b.date));\ndata.updatedAt = new Date().toISOString();\n\nconst de = (iso) => iso.split('-').reverse().join('.');\nconst summary = `${replaced ? 'Schein aktualisiert' : 'Schein gespeichert'}: ${ticket.name}\\n`\n  + `${ticket.tips.length} Tipp(s), ${ticket.dates.length} Ziehung(en) `\n  + `von ${de(ticket.dates[0])} bis ${de(ticket.dates[ticket.dates.length - 1])}.\\n`\n  + 'Die Webseite zeigt die Änderung in etwa 1–2 Minuten.';\n\nreturn [{\n  json: {\n    content: serialize(data),\n    message: `Tipps ${replaced ? 'aktualisiert' : 'erfasst'}: ${ticket.name} ab ${ticket.dates[0]}`,\n    summary,\n  },\n}];\n"
+        "jsCode": "// ---------- Gemeinsame Helfer (wird von build.mjs in die Code-Nodes eingefügt) ----------\nconst PRIZE_CLASSES = {\n  '5+2': 1, '5+1': 2, '5+0': 3, '4+2': 4, '4+1': 5, '3+2': 6,\n  '4+0': 7, '2+2': 8, '3+1': 9, '3+0': 10, '1+2': 11, '2+1': 12,\n};\n\n// Treffer eines Tipps gegen eine Ziehung berechnen.\n// amount: 0 = kein Gewinn, null = Gewinn, aber Quote noch nicht veröffentlicht.\nfunction evaluate(tip, draw) {\n  const main = tip.main.filter((n) => draw.main.includes(n));\n  const euro = tip.euro.filter((n) => draw.euro.includes(n));\n  const label = `${main.length}+${euro.length}`;\n  const cls = PRIZE_CLASSES[label] ?? null;\n  const quota = cls && draw.quotas ? draw.quotas.find((q) => q.class === cls) : null;\n  const amount = cls ? (quota && quota.amount > 0 ? quota.amount : null) : 0;\n  return { main, euro, label, class: cls, amount };\n}\n\n// Gut lesbares JSON: Zahlen-Arrays bleiben in einer Zeile.\nfunction serialize(data) {\n  return JSON.stringify(data, null, 2)\n    .replace(/\\[[\\d\\s,]+\\]/g, (m) => m.replace(/\\s+/g, '').replace(/,/g, ', ')) + '\\n';\n}\n\nfunction assertDataShape(data) {\n  if (!data || data.schemaVersion !== 1 || !Array.isArray(data.weeks)) {\n    throw new Error('data.json hat nicht das erwartete Format (schemaVersion 1 und Feld \"weeks\").');\n  }\n}\n\n// Ergebnis für den Node \"data.json speichern\": Inhalt als Base64 plus der SHA, mit dem\n// \"data.json laden\" die Datei gelesen hat. Hat sich data.json seitdem geändert (z. B. weil\n// Workflow A und B gleichzeitig laufen), lehnt GitHub den Commit mit 409 ab, statt den\n// anderen Stand zu überschreiben.\nfunction commitItem(content, message, extra = {}) {\n  const { sha } = $('JSON lesen').first().json;\n  if (!sha) throw new Error('SHA von data.json fehlt – ohne ihn wird nicht gespeichert.');\n  return { json: { content, contentBase64: Buffer.from(content, 'utf8').toString('base64'), sha, message, ...extra } };\n}\n\n// Node \"Tipps einfügen\": neuen Schein in data.json einsortieren.\n// Gleicher Name + gleiches Startdatum ersetzt den vorhandenen Schein (Korrektur möglich).\nconst data = $('JSON lesen').first().json.data;\nconst { ticket } = $('Tipps prüfen').first().json;\nassertDataShape(data);\n\nlet replaced = false;\nfor (const week of data.weeks) {\n  const before = week.tickets.length;\n  week.tickets = week.tickets.filter((t) => t.ticketId !== ticket.ticketId);\n  if (week.tickets.length !== before) replaced = true;\n}\n\nticket.dates.forEach((date, i) => {\n  let week = data.weeks.find((w) => w.date === date);\n  if (!week) {\n    week = { date, draw: null, tickets: [] };\n    data.weeks.push(week);\n  }\n  week.tickets.push({\n    ticketId: ticket.ticketId,\n    name: ticket.name,\n    week: i + 1,\n    weeks: ticket.dates.length,\n    tips: ticket.tips.map((t) => ({\n      nr: t.nr,\n      main: t.main,\n      euro: t.euro,\n      result: week.draw ? evaluate(t, week.draw) : null,\n    })),\n  });\n});\n\ndata.weeks = data.weeks\n  .filter((w) => w.tickets.length > 0)\n  .sort((a, b) => a.date.localeCompare(b.date));\ndata.updatedAt = new Date().toISOString();\n\nconst de = (iso) => iso.split('-').reverse().join('.');\nconst summary = `${replaced ? 'Schein aktualisiert' : 'Schein gespeichert'}: ${ticket.name}\\n`\n  + `${ticket.tips.length} Tipp(s), ${ticket.dates.length} Ziehung(en) `\n  + `von ${de(ticket.dates[0])} bis ${de(ticket.dates[ticket.dates.length - 1])}.\\n`\n  + 'Die Webseite zeigt die Änderung in etwa 1–2 Minuten.';\n\nreturn [commitItem(\n  serialize(data),\n  `Tipps ${replaced ? 'aktualisiert' : 'erfasst'}: ${ticket.name} ab ${ticket.dates[0]}`,\n  { summary },\n)];\n"
       }
     },
     {
       "id": "a7",
       "name": "data.json speichern",
-      "type": "n8n-nodes-base.github",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         1320,
         -100
       ],
       "parameters": {
-        "resource": "file",
-        "owner": {
-          "__rl": true,
-          "mode": "name",
-          "value": "DEIN-GITHUB-NAME"
+        "method": "PUT",
+        "url": "={{ $('JSON lesen').first().json.apiUrl }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2022-11-28"
+            }
+          ]
         },
-        "repository": {
-          "__rl": true,
-          "mode": "name",
-          "value": "eurojackpot-kiosk"
-        },
-        "filePath": "data.json",
-        "operation": "edit",
-        "binaryData": false,
-        "fileContent": "={{ $json.content }}",
-        "commitMessage": "={{ $json.message }}",
-        "additionalParameters": {
-          "branch": {
-            "branch": "main"
-          }
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ message: $json.message, content: $json.contentBase64, sha: $json.sha, branch: 'main' }) }}",
+        "options": {
+          "timeout": 20000
         }
       }
     },

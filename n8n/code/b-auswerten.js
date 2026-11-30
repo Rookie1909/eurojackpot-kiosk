@@ -77,12 +77,10 @@ data.updatedAt = new Date().toISOString();
 changed.sort((a, b) => a.date.localeCompare(b.date));
 const latest = changed[changed.length - 1];
 
-return [{
-  json: {
-    content: serialize(data),
-    message: `Ziehung ${latest.date}: ${latest.draw.main.join('-')} + ${latest.draw.euro.join('-')}`
-      + (latest.draw.quotas ? ' (mit Quoten)' : '')
-      + (changed.length > 1 ? ` und ${changed.length - 1} weitere` : ''),
-    updatedWeeks: changed.map((w) => w.date),
-  },
-}];
+return [commitItem(
+  serialize(data),
+  `Ziehung ${latest.date}: ${latest.draw.main.join('-')} + ${latest.draw.euro.join('-')}`
+    + (latest.draw.quotas ? ' (mit Quoten)' : '')
+    + (changed.length > 1 ? ` und ${changed.length - 1} weitere` : ''),
+  { updatedWeeks: changed.map((w) => w.date) },
+)];

@@ -42,10 +42,8 @@ const summary = `${replaced ? 'Schein aktualisiert' : 'Schein gespeichert'}: ${t
   + `von ${de(ticket.dates[0])} bis ${de(ticket.dates[ticket.dates.length - 1])}.\n`
   + 'Die Webseite zeigt die Änderung in etwa 1–2 Minuten.';
 
-return [{
-  json: {
-    content: serialize(data),
-    message: `Tipps ${replaced ? 'aktualisiert' : 'erfasst'}: ${ticket.name} ab ${ticket.dates[0]}`,
-    summary,
-  },
-}];
+return [commitItem(
+  serialize(data),
+  `Tipps ${replaced ? 'aktualisiert' : 'erfasst'}: ${ticket.name} ab ${ticket.dates[0]}`,
+  { summary },
+)];

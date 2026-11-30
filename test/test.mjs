@@ -29,7 +29,7 @@ function addTicket(data, over) {
   const checked = check(over);
   assert.equal(checked.ok, true, checked.errorText);
   const out = run(wfA, 'Tipps einfügen', [], {
-    'JSON lesen': [{ json: { data: structuredClone(data) } }],
+    'JSON lesen': [{ json: { data: structuredClone(data), sha: 'sha-a' } }],
     'Tipps prüfen': [{ json: checked }],
   })[0].json;
   return { data: JSON.parse(out.content), ...out };
@@ -108,7 +108,7 @@ test('Offene Freitage: nur vergangene Wochen', () => {
 // Heutiges Datum für den Test fixieren, damit er unabhängig von der Systemuhr ist.
 const requested = DATES.map((date) => ({ json: { date, today: '2026-11-28' } }));
 const evaluateRun = (d, items, req = requested) => run(wfB, 'Auswerten', items, {
-  'JSON lesen': [{ json: { data: structuredClone(d) } }],
+  'JSON lesen': [{ json: { data: structuredClone(d), sha: 'sha-b' } }],
   'Offene Freitage': req,
 });
 
@@ -166,6 +166,51 @@ test('nachträglich erfasster Schein wird sofort ausgewertet', () => {
   const late = addTicket(after, { name: 'Nachzügler' }).data;
   const t = late.weeks.find((w) => w.date === '2026-11-27').tickets.at(-1);
   assert.equal(t.tips[0].result.label, '3+1');
+});
+
+// ---------- Schutz vor gegenseitigem Überschreiben ----------
+const wfAHa = load('../n8n/workflow-a-homeassistant.json');
+
+test('JSON lesen: dekodiert die GitHub-Antwort (UTF-8) und merkt sich den SHA', () => {
+  const text = `${JSON.stringify({ ...empty, note: 'Müller €' })}\n`;
+  const b64 = Buffer.from(text, 'utf8').toString('base64').replace(/(.{60})/g, '$1\n');
+  for (const wf of [wfA, wfAHa, wfB]) {
+    const out = run(wf, 'JSON lesen', [{ json: {
+      sha: 'abc123', encoding: 'base64', content: b64,
+      url: 'https://api.github.com/repos/x/eurojackpot-kiosk/contents/data.json?ref=main',
+    } }])[0].json;
+    assert.equal(out.sha, 'abc123');
+    assert.equal(out.data.note, 'Müller €');
+    assert.equal(out.apiUrl, 'https://api.github.com/repos/x/eurojackpot-kiosk/contents/data.json');
+  }
+});
+
+test('JSON lesen: ohne SHA wird abgebrochen', () => {
+  assert.throws(() => run(wfB, 'JSON lesen', [{ json: { encoding: 'base64', content: 'e30=' } }]), /SHA/);
+});
+
+test('Speichern schickt den geladenen SHA und Base64-Inhalt mit', () => {
+  const a = addTicket(empty, { name: 'Jörg' });
+  assert.equal(a.sha, 'sha-a');
+  assert.equal(Buffer.from(a.contentBase64, 'base64').toString('utf8'), a.content);
+  assert.equal(result.sha, 'sha-b');
+  assert.equal(Buffer.from(result.contentBase64, 'base64').toString('utf8'), result.content);
+  for (const wf of [wfA, wfAHa, wfB]) {
+    const put = wf.nodes.find((n) => n.name === 'data.json speichern');
+    assert.equal(put.type, 'n8n-nodes-base.httpRequest');
+    assert.equal(put.parameters.method, 'PUT');
+    assert.match(put.parameters.jsonBody, /sha: \$json\.sha/);
+    assert.ok(!put.retryOnFail, 'Speichern darf nicht mit altem SHA wiederholen');
+    assert.ok(!wf.nodes.some((n) => n.type === 'n8n-nodes-base.github'), 'kein GitHub-Node mehr (überschreibt ohne SHA)');
+  }
+});
+
+test('Workflow A zeigt bei Konflikt eine Hinweisseite, Home-Assistant-Variante bricht ab', () => {
+  const put = wfA.nodes.find((n) => n.name === 'data.json speichern');
+  assert.equal(put.onError, 'continueErrorOutput');
+  assert.equal(wfA.connections['data.json speichern'].main[1][0].node, 'Nicht gespeichert');
+  assert.equal(wfAHa.nodes.find((n) => n.name === 'data.json speichern').onError, undefined);
+  assert.equal(wfB.nodes.find((n) => n.name === 'data.json speichern').onError, undefined);
 });
 
 if (process.argv.includes('--write-example')) {
