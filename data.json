@@ -1,11 +1,90 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-28T22:17:06.317Z",
+  "updatedAt": "2026-12-04T20:30:01.943Z",
   "currency": "EUR",
   "weeks": [
     {
       "date": "2026-12-04",
-      "draw": null,
+      "draw": {
+        "main": [16, 22, 23, 42, 49],
+        "euro": [1, 5],
+        "source": "eurojackpot.com (WestLotto)",
+        "fetchedAt": "2026-12-04T20:30:01.941Z",
+        "quotas": [
+          {
+            "class": 1,
+            "match": "5+2",
+            "winners": 0,
+            "amount": 0
+          },
+          {
+            "class": 2,
+            "match": "5+1",
+            "winners": 3,
+            "amount": 607053
+          },
+          {
+            "class": 3,
+            "match": "5+0",
+            "winners": 6,
+            "amount": 171174.8
+          },
+          {
+            "class": 4,
+            "match": "4+2",
+            "winners": 23,
+            "amount": 7365.6
+          },
+          {
+            "class": 5,
+            "match": "4+1",
+            "winners": 538,
+            "amount": 393.6
+          },
+          {
+            "class": 6,
+            "match": "3+2",
+            "winners": 1358,
+            "amount": 171.5
+          },
+          {
+            "class": 7,
+            "match": "4+0",
+            "winners": 1232,
+            "amount": 137.5
+          },
+          {
+            "class": 8,
+            "match": "2+2",
+            "winners": 20049,
+            "amount": 26.9
+          },
+          {
+            "class": 9,
+            "match": "3+1",
+            "winners": 27378,
+            "amount": 22
+          },
+          {
+            "class": 10,
+            "match": "3+0",
+            "winners": 61505,
+            "amount": 18.5
+          },
+          {
+            "class": 11,
+            "match": "1+2",
+            "winners": 109025,
+            "amount": 13.1
+          },
+          {
+            "class": 12,
+            "match": "2+1",
+            "winners": 424074,
+            "amount": 10.1
+          }
+        ]
+      },
       "tickets": [
         {
           "ticketId": "navid-2026-12-04",
@@ -17,7 +96,13 @@
               "nr": 1,
               "main": [6, 23, 29, 36, 44],
               "euro": [3, 9],
-              "result": null
+              "result": {
+                "main": [23],
+                "euro": [],
+                "label": "1+0",
+                "class": null,
+                "amount": 0
+              }
             }
           ]
         },
@@ -31,7 +116,13 @@
               "nr": 2,
               "main": [4, 8, 10, 12, 14],
               "euro": [1, 6],
-              "result": null
+              "result": {
+                "main": [],
+                "euro": [1],
+                "label": "0+1",
+                "class": null,
+                "amount": 0
+              }
             }
           ]
         },
@@ -45,7 +136,13 @@
               "nr": 3,
               "main": [8, 21, 29, 37, 43],
               "euro": [3, 7],
-              "result": null
+              "result": {
+                "main": [],
+                "euro": [],
+                "label": "0+0",
+                "class": null,
+                "amount": 0
+              }
             }
           ]
         }
